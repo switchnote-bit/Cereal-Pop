@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cereal Pop — Pip-O's Chain-Reaction Puzzle</title>
+  <style>
+    :root {
+      --bg1: #16103a;
+      --bg2: #0b2447;
+      --panel: rgba(15, 23, 52, 0.88);
+      --border: rgba(255, 255, 255, 0.18);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --pink: #fb7185;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 50% 15%, #3b1d7a 0%, var(--bg1) 45%, #070b1a 100%);
+    }
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 16px 24px;
+      overflow-y: auto;
+    }
+    .screen.active { display: flex; }
+
+    /* Start Page */
+    .start-bg {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(251, 113, 133, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 30%, rgba(56, 189, 248, 0.38), transparent 48%),
+        radial-gradient(circle at 50% 85%, rgba(250, 204, 21, 0.25), transparent 50%),
+        linear-gradient(165deg, #2b1055 0%, #12264d 55%, #070b1a 100%);
+    }
+    .title-badge {
+      margin-top: 10px;
+      text-align: center;
+    }
+    .game-logo {
+      font-size: clamp(40px, 10vw, 64px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 0.96;
+      background: linear-gradient(180deg, #fde047 0%, #fb7185 48%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 0 rgba(15, 23, 42, 0.85));
+    }
+    .tagline {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #e2e8f0;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .hero-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 440px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    button:active { transform: scale(0.96); }
+    .btn-primary {
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      border-color: #bae6fd;
+      color: #041224;
+      padding: 14px 28px;
+      font-size: 16px;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #fde047, #d97706);
+      color: #1e1304;
+      border-color: #fef08a;
+    }
+    .footer-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Shared Top Bar */
+    .topbar {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .gold { color: var(--gold); }
+
+    /* Level Select */
+    .panel {
+      width: 100%;
+      max-width: 560px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      backdrop-filter: blur(12px);
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .lvl-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .lvl-card.done { border-color: var(--ok); }
+    .lvl-num { font-size: 18px; font-weight: 900; }
+    .lvl-tier { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+    .lvl-stars { font-size: 12px; color: var(--gold); margin-top: 4px; }
+
+    /* Gameplay */
+    .hud-strip {
+      width: 100%;
+      max-width: 560px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .pip-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 6px 10px;
+    }
+    .pip-mood-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    .stats-box {
+      display: flex;
+      justify-content: space-around;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .board-frame {
+      position: relative;
+      width: min(92vw, 440px);
+      aspect-ratio: 1 / 1;
+      border-radius: 26px;
+      padding: 10px;
+      background: linear-gradient(180deg, #f59e0b, #92400e);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+      margin: auto;
+    }
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      display: block;
+      touch-action: manipulation;
+    }
+    .power-bar {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .power-btn {
+      padding: 9px 13px;
+      font-size: 12px;
+      border-radius: 14px;
+    }
+    .power-btn.armed {
+      outline: 2px solid var(--gold);
+      background: rgba(251, 191, 36, 0.22);
+    }
+
+    /* Shop */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab {
+      flex: 1;
+      padding: 9px;
+      font-size: 12.5px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #041224;
+      border-color: transparent;
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .shop-item {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .swatch {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.45);
+    }
+    .shop-name { font-size: 13px; font-weight: 800; }
+    .shop-btn { width: 100%; padding: 8px; font-size: 12px; }
+
+    /* Modal / Credits */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 16, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #101936;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px;
+      text-align: center;
+    }
+    .credits-scroll {
+      max-height: 62vh;
+      overflow-y: auto;
+      text-align: center;
+      line-height: 1.7;
+    }
+    .credits-role {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      margin-top: 14px;
+    }
+    .credits-name {
+      font-size: 17px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <!-- START PAGE -->
+  <section id="screenStart" class="screen start-bg active">
+    <div class="title-badge">
+      <div class="game-logo">CEREAL POP</div>
+      <div class="tagline">Pip-O's Chain-Reaction Milk Puzzle</div>
+    </div>
+
+    <div class="hero-wrap">
+      <canvas id="startPipCanvas" width="160" height="160"></canvas>
+      <div class="pill">Mascot: <span style="color:#7dd3fc">Pip</span> · 4 Milk Tiers · Marshmallow Pops</div>
+    </div>
+
+    <div class="btn-row">
+      <button id="btnPlay" class="btn-primary" type="button">Tap to Start</button>
+      <button id="btnOpenShopStart" class="btn-gold" type="button">Customization Shop</button>
+      <button id="btnOpenCreditsStart" type="button">Credits</button>
+    </div>
+
+    <div class="footer-meta">Pharcyde Book · Browser Edition · Sound & Save Included</div>
+  </section>
+
+  <!-- CAMPAIGN / LEVEL SELECT -->
+  <section id="screenLevels" class="screen">
+    <div class="topbar">
+      <button id="btnBackStartFromLevels" type="button">← Start</button>
+      <div class="pill gold">🪙 <span id="coinLevels">0</span></div>
+      <button id="btnOpenShopLevels" class="btn-gold" type="button">Shop</button>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin:0 0 4px">Campaign Bowls</h2>
+      <div style="font-size:12.5px;color:var(--muted)">Clear every cereal ring in the bowl before your taps run out.</div>
+      <div id="levelGrid" class="level-grid"></div>
+    </div>
+
+    <div class="btn-row">
+      <button id="btnOpenCreditsLevels" type="button">Credits</button>
+    </div>
+  </section>
+
+  <!-- GAMEPLAY -->
+  <section id="screenGame" class="screen">
+    <div class="hud-strip">
+      <button id="btnPause" type="button" style="padding:10px 12px">II</button>
+      <div class="pip-box">
+        <canvas id="hudPipCanvas" width="52" height="52"></canvas>
+        <div>
+          <div id="pipMoodText" class="pip-mood-label">HAPPY</div>
+          <div id="levelLabel" style="font-size:12px;font-weight:800">Level 1 · Whole Milk</div>
+        </div>
+      </div>
+      <div class="stats-box">
+        <div>Taps<br><span id="hudTaps" style="color:#7dd3fc">0</span></div>
+        <div>Score<br><span id="hudScore" style="color:#fde047">0</span></div>
+        <div>Coins<br><span id="hudCoins" class="gold">0</span></div>
+      </div>
+    </div>
+
+    <div class="board-frame">
+      <canvas id="gameCanvas" width="420" height="420"></canvas>
+    </div>
+
+    <div class="power-bar">
+      <button id="btnMarshmallow" class="power-btn" type="button">🔥 Toasted Marshmallow (<span id="marshCount">2</span>)</button>
+      <button id="btnRipple" class="power-btn" type="button">🥣 Milk Ripple (<span id="rippleCount">2</span>)</button>
+      <button id="btnRestart" class="power-btn" type="button">↻ Restart</button>
+    </div>
+  </section>
+
+  <!-- CUSTOMIZATION SHOP -->
+  <section id="screenShop" class="screen">
+    <div class="topbar">
+      <button id="btnBackFromShop" type="button">← Back</button>
+      <div class="pill gold">🪙 <span id="coinShop">0</span></div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin:0 0 10px">Cereal Customization Shop</h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="rings" type="button">Rings</button>
+        <button class="tab" data-tab="milk" type="button">Milk</button>
+        <button class="tab" data-tab="bg" type="button">Backgrounds</button>
+      </div>
+      <div id="shopGrid" class="shop-grid"></div>
+    </div>
+
+    <div></div>
+  </section>
+
+  <!-- CREDITS -->
+  <section id="screenCredits" class="screen">
+    <div class="topbar">
+      <button id="btnBackFromCredits" type="button">← Back</button>
+      <div class="pill">Credits</div>
+      <button id="btnCreditsToStart" type="button">Start</button>
+    </div>
+
+    <div class="panel credits-scroll">
+      <h2 style="margin:0 0 4px">CEREAL POP</h2>
+      <div style="font-size:12.5px;color:var(--muted)">Thank you for popping!</div>
+
+      <div class="credits-role">Creator & Imprint</div>
+      <div class="credits-name">Adian M. Scipio · Pharcyde Book</div>
+
+      <div class="credits-role">Mascot Design</div>
+      <div class="credits-name">Pip (Frosted O-Ring Expressions)</div>
+
+      <div class="credits-role">Visual Direction</div>
+      <div class="credits-name">Fruity Rainbow · Midnight Choco · Milk Tiers</div>
+
+      <div class="credits-role">Audio & Effects</div>
+      <div class="credits-name">Web Audio Synth Ripples & Pop Chimes</div>
+
+      <div class="credits-role">Special Thanks</div>
+      <div class="credits-name">Every Player Who Cleared the Bowl</div>
+    </div>
+
+    <button id="btnReplayFromCredits" class="btn-primary" type="button">Play Again</button>
+  </section>
+
+  <!-- PAUSE / RESULT MODAL -->
+  <div id="modal" class="modal">
+    <div class="modal-card">
+      <h2 id="modalTitle" style="margin:0 0 8px">Paused</h2>
+      <p id="modalBody" style="margin:0 0 18px;color:var(--muted);font-size:14px"></p>
+      <div id="modalActions" class="btn-row"></div>
+    </div>
+  </div>
+
+  <script>
+    const SAVE_KEY = "cereal_pop_save_v1";
+    const GRID = 6;
+    const RING_COLORS = ["#fb7185", "#38bdf8", "#facc15", "#4ade80", "#c084fc"];
+
+    const MILK_TIERS = [
+      { name: "Whole Milk", bg: "#f8fafc", ripple: "rgba(148,163,184,0.55)", cell: "rgba(255,255,255,0.65)" },
+      { name: "Chocolate Milk", bg: "#4a2c1d", ripple: "rgba(251,191,36,0.45)", cell: "rgba(120,72,48,0.55)" },
+      { name: "Strawberry Milk", bg: "#fbcfe8", ripple: "rgba(244,63,94,0.45)", cell: "rgba(255,255,255,0.55)" },
+      { name: "Golden Milk", bg: "#fef08a", ripple: "rgba(234,179,8,0.6)", cell: "rgba(255,255,255,0.6)" }
+    ];
+
+    const LEVELS = [
+      { id: 1, tier: 0, taps: 9, target: 16, layout: "cross" },
+      { id: 2, tier: 0, taps: 10, target: 22, layout: "ring" },
+      { id: 3, tier: 1, taps: 10, target: 26, layout: "checker" },
+      { id: 4, tier: 1, taps: 11, target: 30, layout: "full" },
+      { id: 5, tier: 2, taps: 11, target: 32, layout: "diamond" },
+      { id: 6, tier: 2, taps: 12, target: 34, layout: "full" },
+      { id: 7, tier: 3, taps: 12, target: 36, layout: "ring" },
+      { id: 8, tier: 3, taps: 13, target: 36, layout: "full" }
+    ];
+
+    const SHOP_ITEMS = {
+      rings: [
+        { id: "rainbow", name: "Fruity Rainbow", cost: 0, colors: ["#fb7185", "#38bdf8", "#facc15", "#4ade80", "#c084fc"] },
+        { id: "midnight", name: "Midnight Choco", cost: 120, colors: ["#312e81", "#7c3aed", "#ec4899", "#38bdf8", "#f472b6"] },
+        { id: "berry", name: "Berry Glaze", cost: 180, colors: ["#f43f5e", "#fb7185", "#fda4af", "#e11d48", "#fecdd3"] },
+        { id: "golden", name: "Golden O's", cost: 260, colors: ["#f59e0b", "#fbbf24", "#fef08a", "#d97706", "#fffbeb"] }
+      ],
+      milk: [
+        { id: "tier_auto", name: "Campaign Milk", cost: 0, swatch: "#f8fafc" },
+        { id: "tier_0", name: "Cloud Cream", cost: 100, swatch: "#ffffff" },
+        { id: "tier_1", name: "Cocoa Swirl", cost: 160, swatch: "#5c3a21" },
+        { id: "tier_2", name: "Pink Fizz", cost: 220, swatch: "#f9a8d4" }
+      ],
+      bg: [
+        { id: "cosmos", name: "Galaxy Bowl", cost: 0, swatch: "#3b1d7a" },
+        { id: "sunrise", name: "Morning Glow", cost: 140, swatch: "#f97316" },
+        { id: "mint", name: "Mint Diner", cost: 200, swatch: "#0f766e" }
+      ]
+    };
+
+    const defaultSave = {
+      coins: 150,
+      unlocked: ["rainbow", "tier_auto", "cosmos"],
+      equipped: { rings: "rainbow", milk: "tier_auto", bg: "cosmos" },
+      levels: {},
+      powers: { marshmallow: 2, ripple: 2 }
+    };
+
+    let save = loadSave();
+    function loadSave() {
+      try {
+        return { ...defaultSave, ...JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") };
+      } catch {
+        return structuredClone(defaultSave);
+      }
+    }
+    function persistSave() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      refreshCoinDisplays();
+    }
+
+    // Web Audio pop & ripple synth
+    let audioCtx = null;
+    function playPop(combo = 1) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(340 + Math.min(combo, 10) * 65, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(780, audioCtx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+      } catch {}
+    }
+
+    // Screen Navigation
+    let previousScreen = "screenStart";
+    let shopTab = "rings";
+    function showScreen(id) {
+      const current = document.querySelector(".screen.active");
+      if (current && current.id !== id) previousScreen = current.id;
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      if (id === "screenLevels") renderLevels();
+      if (id === "screenShop") renderShop();
+      refreshCoinDisplays();
+    }
+
+    function refreshCoinDisplays() {
+      ["coinLevels", "coinShop", "hudCoins"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = save.coins;
+      });
+      document.getElementById("marshCount").textContent = save.powers.marshmallow;
+      document.getElementById("rippleCount").textContent = save.powers.ripple;
+    }
+
+    // Pip Character Renderer (supports Happy, Worried, Stressed, Cheering, Neutral)
+    function drawPip(canvasEl, mood = "HAPPY", time = 0) {
+      const c = canvasEl.getContext("2d");
+      const w = canvasEl.width, h = canvasEl.height;
+      c.clearRect(0, 0, w, h);
+
+      const bob = Math.sin(time * 0.005) * 3;
+      const cx = w / 2, cy = h / 2 + bob;
+      const rOuter = w * 0.34, rInner = w * 0.13;
+
+      // Arms
+      c.strokeStyle = "#38bdf8";
+      c.lineWidth = Math.max(4, w * 0.055);
+      c.lineCap = "round";
+      const armLift = mood === "CHEERING" ? -14 : mood === "HAPPY" ? -6 : 2;
+      c.beginPath();
+      c.moveTo(cx - rOuter + 2, cy);
+      c.lineTo(cx - rOuter - 12, cy + armLift);
+      c.moveTo(cx + rOuter - 2, cy);
+      c.lineTo(cx + rOuter + 12, cy + armLift);
+      c.stroke();
+
+      // Donut Ring Body (Blue top / Berry bottom)
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, rOuter, 0, Math.PI * 2);
+      c.arc(cx, cy, rInner, 0, Math.PI * 2, true);
+      c.fillStyle = "#2563eb";
+      c.fill();
+
+      c.beginPath();
+      c.arc(cx, cy, rOuter, 0.15, Math.PI - 0.15);
+      c.lineTo(cx - rInner, cy + 2);
+      c.arc(cx, cy, rInner, Math.PI - 0.15, 0.15, true);
+      c.closePath();
+      c.fillStyle = "#fb7185";
+      c.fill();
+      c.restore();
+
+      // Eyes
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.arc(cx - 11, cy - 12, 6, 0, Math.PI * 2);
+      c.arc(cx + 11, cy - 12, 6, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#0f172a";
+      c.beginPath();
+      c.arc(cx - 11, cy - 12, 3, 0, Math.PI * 2);
+      c.arc(cx + 11, cy - 12, 3, 0, Math.PI * 2);
+      c.fill();
+
+      // Mouth / Expression
+      c.strokeStyle = "#ffffff";
+      c.lineWidth = 2.6;
+      c.beginPath();
+      if (mood === "HAPPY" || mood === "CHEERING") {
+        c.arc(cx, cy + 16, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+      } else if (mood === "WORRIED") {
+        c.moveTo(cx - 7, cy + 19);
+        c.quadraticCurveTo(cx, cy + 13, cx + 7, cy + 19);
+      } else if (mood === "STRESSED") {
+        c.arc(cx, cy + 20, 6, Math.PI, 2 * Math.PI);
+      } else {
+        c.moveTo(cx - 6, cy + 18);
+        c.lineTo(cx + 6, cy + 18);
+      }
+      c.stroke();
+
+      // Stress sweat drops
+      if (mood === "STRESSED") {
+        c.fillStyle = "#7dd3fc";
+        c.beginPath();
+        c.arc(cx - rOuter - 2, cy - 14, 3.5, 0, Math.PI * 2);
+        c.arc(cx + rOuter + 2, cy - 10, 3.5, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    // Levels
+    function renderLevels() {
+      const grid = document.getElementById("levelGrid");
+      grid.innerHTML = "";
+      LEVELS.forEach(lvl => {
+        const rec = save.levels[lvl.id];
+        const card = document.createElement("div");
+        card.className = "lvl-card" + (rec ? " done" : "");
+        card.innerHTML = `
+          <div class="lvl-num">${lvl.id}</div>
+          <div class="lvl-tier">${MILK_TIERS[lvl.tier].name.split(" ")[0]}</div>
+          <div class="lvl-stars">${rec ? "★".repeat(rec.stars) : "☆☆☆"}</div>
+        `;
+        card.onclick = () => startLevel(lvl.id);
+        grid.appendChild(card);
+      });
+    }
+
+    // Shop
+    function renderShop() {
+      const grid = document.getElementById("shopGrid");
+      grid.innerHTML = "";
+      SHOP_ITEMS[shopTab].forEach(item => {
+        const owned = save.unlocked.includes(item.id);
+        const equipped = save.equipped[shopTab] === item.id;
+        const card = document.createElement("div");
+        card.className = "shop-item";
+        const swatchStyle = item.colors
+          ? `background:conic-gradient(${item.colors.join(",")})`
+          : `background:${item.swatch}`;
+        card.innerHTML = `
+          <div class="swatch" style="${swatchStyle}"></div>
+          <div class="shop-name">${item.name}</div>
+          <button class="shop-btn ${equipped ? "btn-primary" : owned ? "" : "btn-gold"}" type="button">
+            ${equipped ? "Equipped" : owned ? "Equip" : `🪙 ${item.cost}`}
+          </button>
+        `;
+        card.querySelector("button").onclick = () => {
+          if (owned) {
+            save.equipped[shopTab] = item.id;
+            persistSave();
+            renderShop();
+          } else if (save.coins >= item.cost) {
+            save.coins -= item.cost;
+            save.unlocked.push(item.id);
+            save.equipped[shopTab] = item.id;
+            persistSave();
+            renderShop();
+          }
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    // Gameplay Engine
+    const gameCanvas = document.getElementById("gameCanvas");
+    const gctx = gameCanvas.getContext("2d");
+    let currentLevel = LEVELS[0];
+    let board = [];
+    let tapsLeft = 0;
+    let score = 0;
+    let armedPower = null;
+    let pipMood = "NEUTRAL";
+    let ripples = [];
+    let particles = [];
+    let levelFinished = false;
+
+    function getRingPalette() {
+      const found = SHOP_ITEMS.rings.find(r => r.id === save.equipped.rings);
+      return found ? found.colors : RING_COLORS;
+    }
+
+    function getMilkTheme() {
+      if (save.equipped.milk === "tier_0") return MILK_TIERS[0];
+      if (save.equipped.milk === "tier_1") return MILK_TIERS[1];
+      if (save.equipped.milk === "tier_2") return MILK_TIERS[2];
+      return MILK_TIERS[currentLevel.tier];
+    }
+
+    function startLevel(id) {
+      currentLevel = LEVELS.find(l => l.id === id) || LEVELS[0];
+      tapsLeft = currentLevel.taps;
+      score = 0;
+      armedPower = null;
+      levelFinished = false;
+      ripples = [];
+      particles = [];
+      pipMood = "HAPPY";
+
+      board = Array.from({ length: GRID }, (_, r) =>
+        Array.from({ length: GRID }, (_, c) => {
+          let active = true;
+          if (currentLevel.layout === "cross") active = r === 2 || r === 3 || c === 2 || c === 3;
+          if (currentLevel.layout === "ring") active = !(r >= 2 && r <= 3 && c >= 2 && c <= 3);
+          if (currentLevel.layout === "checker") active = (r + c) % 2 === 0 || Math.random() < 0.35;
+          if (currentLevel.layout === "diamond") active = Math.abs(r - 2.5) + Math.abs(c - 2.5) <= 3.6;
+          return active ? { colorIdx: Math.floor(Math.random() * 5), stage: 1 + (Math.random() < 0.25 ? 1 : 0) } : null;
+        })
+      );
+
+      document.getElementById("levelLabel").textContent = `Level ${currentLevel.id} · ${getMilkTheme().name}`;
+      updateGameHUD();
+      showScreen("screenGame");
+    }
+
+    function updateGameHUD() {
+      document.getElementById("hudTaps").textContent = tapsLeft;
+      document.getElementById("hudScore").textContent = score;
+      document.getElementById("pipMoodText").textContent = pipMood;
+      document.getElementById("btnMarshmallow").classList.toggle("armed", armedPower === "marshmallow");
+      document.getElementById("btnRipple").classList.toggle("armed", armedPower === "ripple");
+      refreshCoinDisplays();
+    }
+
+    function remainingRings() {
+      let count = 0;
+      for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) if (board[r][c]) count++;
+      return count;
+    }
+
+    function spawnBurst(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 1.5 + Math.random() * 3.5;
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, color });
+      }
+    }
+
+    function triggerChain(startR, startC, mode = "tap") {
+      if (levelFinished) return;
+      const cellSize = gameCanvas.width / GRID;
+      const queue = [];
+
+      if (mode === "marshmallow") {
+        // Cross blast + toasted marshmallow pop
+        for (let i = 0; i < GRID; i++) {
+          queue.push([startR, i], [i, startC]);
+        }
+        ripples.push({ x: (startC + 0.5) * cellSize, y: (startR + 0.5) * cellSize, radius: 10, max: cellSize * 3.5, color: "#fde047" });
+      } else if (mode === "ripple") {
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          const nr = startR + dr, nc = startC + dc;
+          if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID) queue.push([nr, nc]);
+        }
+        ripples.push({ x: (startC + 0.5) * cellSize, y: (startR + 0.5) * cellSize, radius: 8, max: cellSize * 2.4, color: "#38bdf8" });
+      } else {
+        const cell = board[startR][startC];
+        if (!cell) return;
+        cell.stage += 1;
+        if (cell.stage >= 3) queue.push([startR, startC]);
+      }
+
+      let popped = 0;
+      const visited = new Set();
+      while (queue.length) {
+        const [r, c] = queue.shift();
+        const key = `${r},${c}`;
+        if (visited.has(key)) continue;
+        visited.add(key);
+        const cell = board[r][c];
+        if (!cell) continue;
+        if (mode === "tap" && cell.stage < 3 && !(r === startR && c === startC)) {
+          cell.stage += 1;
+          if (cell.stage >= 3) queue.push([r, c]);
+          continue;
+        }
+        board[r][c] = null;
+        popped++;
+        const cx = (c + 0.5) * cellSize, cy = (r + 0.5) * cellSize;
+        spawnBurst(cx, cy, getRingPalette()[cell.colorIdx % getRingPalette().length]);
+        ripples.push({ x: cx, y: cy, radius: 6, max: cellSize * 1.4, color: "#ffffff" });
+        // Propagate outward to neighbors
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID && board[nr][nc]) {
+            board[nr][nc].stage += 1;
+            if (board[nr][nc].stage >= 3) queue.push([nr, nc]);
+          }
+        });
+      }
+
+      if (mode === "tap" || popped > 0) {
+        tapsLeft = Math.max(0, tapsLeft - 1);
+        score += popped * 100 + (popped >= 4 ? 250 : 0);
+        if (popped >= 4) {
+          save.coins += 15;
+          pipMood = "CHEERING";
+        } else if (tapsLeft <= 2) {
+          pipMood = "STRESSED";
+        } else if (tapsLeft <= 4) {
+          pipMood = "WORRIED";
+        } else {
+          pipMood = "HAPPY";
+        }
+        playPop(popped);
+        persistSave();
+      }
+
+      updateGameHUD();
+      checkEndState();
+    }
+
+    function checkEndState() {
+      const rem = remainingRings();
+      if (rem === 0) {
+        levelFinished = true;
+        pipMood = "CHEERING";
+        const stars = tapsLeft >= 3 ? 3 : tapsLeft >= 1 ? 2 : 1;
+        const reward = 50 + stars * 25;
+        save.coins += reward;
+        save.levels[currentLevel.id] = { stars: Math.max(stars, save.levels[currentLevel.id]?.stars || 0) };
+        persistSave();
+        const nextId = currentLevel.id < LEVELS.length ? currentLevel.id + 1 : null;
+        openModal(
+          "Bowl Cleared!",
+          `Score: ${score} · ${"★".repeat(stars)} · +${reward} Coins`,
+          nextId
+            ? [
+                { label: "Next Bowl", cls: "btn-primary", fn: () => { closeModal(); startLevel(nextId); } },
+                { label: "Shop", cls: "btn-gold", fn: () => { closeModal(); showScreen("screenShop"); } }
+              ]
+            : [
+                { label: "View Credits", cls: "btn-primary", fn: () => { closeModal(); showScreen("screenCredits"); } }
+              ]
+        );
+      } else if (tapsLeft <= 0) {
+        levelFinished = true;
+        pipMood = "STRESSED";
+        openModal(
+          "Out of Taps!",
+          `${rem} cereal rings left in the bowl.`,
+          [
+            { label: "Retry", cls: "btn-primary", fn: () => { closeModal(); startLevel(currentLevel.id); } },
+            { label: "Levels", cls: "", fn: () => { closeModal(); showScreen("screenLevels"); } }
+          ]
+        );
+      }
+    }
+
+    gameCanvas.addEventListener("pointerdown", (e) => {
+      const rect = gameCanvas.getBoundingClientRect();
+      const c = Math.floor(((e.clientX - rect.left) / rect.width) * GRID);
+      const r = Math.floor(((e.clientY - rect.top) / rect.height) * GRID);
+      if (r < 0 || r >= GRID || c < 0 || c >= GRID) return;
+
+      if (armedPower === "marshmallow" && save.powers.marshmallow > 0) {
+        save.powers.marshmallow--;
+        armedPower = null;
+        triggerChain(r, c, "marshmallow");
+      } else if (armedPower === "ripple" && save.powers.ripple > 0) {
+        save.powers.ripple--;
+        armedPower = null;
+        triggerChain(r, c, "ripple");
+      } else {
+        armedPower = null;
+        triggerChain(r, c, "tap");
+      }
+    });
+
+    function openModal(title, body, actions) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").textContent = body;
+      const box = document.getElementById("modalActions");
+      box.innerHTML = "";
+      actions.forEach(a => {
+        const b = document.createElement("button");
+        b.textContent = a.label;
+        b.className = a.cls;
+        b.onclick = a.fn;
+        box.appendChild(b);
+      });
+      document.getElementById("modal").classList.add("open");
+    }
+    function closeModal() { document.getElementById("modal").classList.remove("open"); }
+
+    // Wire Buttons
+    document.getElementById("btnPlay").onclick = () => { playPop(3); showScreen("screenLevels"); };
+    document.getElementById("btnOpenShopStart").onclick = () => showScreen("screenShop");
+    document.getElementById("btnOpenShopLevels").onclick = () => showScreen("screenShop");
+    document.getElementById("btnOpenCreditsStart").onclick = () => showScreen("screenCredits");
+    document.getElementById("btnOpenCreditsLevels").onclick = () => showScreen("screenCredits");
+    document.getElementById("btnCreditsToStart").onclick = () => showScreen("screenStart");
+    document.getElementById("btnReplayFromCredits").onclick = () => startLevel(1);
+    document.getElementById("btnBackStartFromLevels").onclick = () => showScreen("screenStart");
+    document.getElementById("btnBackFromShop").onclick = () => showScreen(previousScreen || "screenStart");
+    document.getElementById("btnBackFromCredits").onclick = () => showScreen(previousScreen || "screenStart");
+    document.getElementById("btnRestart").onclick = () => startLevel(currentLevel.id);
+
+    document.getElementById("btnMarshmallow").onclick = () => {
+      if (save.powers.marshmallow <= 0) return;
+      armedPower = armedPower === "marshmallow" ? null : "marshmallow";
+      updateGameHUD();
+    };
+    document.getElementById("btnRipple").onclick = () => {
+      if (save.powers.ripple <= 0) return;
+      armedPower = armedPower === "ripple" ? null : "ripple";
+      updateGameHUD();
+    };
+    document.getElementById("btnPause").onclick = () => {
+      openModal("Paused", `Level ${currentLevel.id} · Score ${score}`, [
+        { label: "Resume", cls: "btn-primary", fn: closeModal },
+        { label: "Levels", cls: "", fn: () => { closeModal(); showScreen("screenLevels"); } },
+        { label: "Credits", cls: "", fn: () => { closeModal(); showScreen("screenCredits"); } }
+      ]);
+    };
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        shopTab = tab.dataset.tab;
+        renderShop();
+      };
+    });
+
+    // Render Loop
+    const startPip = document.getElementById("startPipCanvas");
+    const hudPip = document.getElementById("hudPipCanvas");
+    function loop(time) {
+      drawPip(startPip, "HAPPY", time);
+      drawPip(hudPip, pipMood, time);
+
+      if (document.getElementById("screenGame").classList.contains("active")) {
+        const milk = getMilkTheme();
+        const palette = getRingPalette();
+        const size = gameCanvas.width / GRID;
+
+        gctx.fillStyle = milk.bg;
+        gctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            const x = c * size, y = r * size;
+            gctx.strokeStyle = milk.ripple;
+            gctx.lineWidth = 1.5;
+            gctx.strokeRect(x + 3, y + 3, size - 6, size - 6);
+
+            const cell = board[r]?.[c];
+            if (!cell) continue;
+            const cx = x + size / 2, cy = y + size / 2;
+            const rad = size * (0.24 + cell.stage * 0.065);
+            gctx.beginPath();
+            gctx.arc(cx, cy, rad, 0, Math.PI * 2);
+            gctx.arc(cx, cy, rad * 0.42, 0, Math.PI * 2, true);
+            gctx.fillStyle = palette[cell.colorIdx % palette.length];
+            gctx.fill();
+            gctx.lineWidth = 2;
+            gctx.strokeStyle = "rgba(255,255,255,0.65)";
+            gctx.beginPath();
+            gctx.arc(cx, cy, rad, 0, Math.PI * 2);
+            gctx.stroke();
+          }
+        }
+
+        ripples = ripples.filter(rp => {
+          rp.radius += 5.5;
+          gctx.beginPath();
+          gctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+          gctx.strokeStyle = rp.color;
+          gctx.globalAlpha = Math.max(0, 1 - rp.radius / rp.max);
+          gctx.lineWidth = 3;
+          gctx.stroke();
+          gctx.globalAlpha = 1;
+          return rp.radius < rp.max;
+        });
+
+        particles = particles.filter(p => {
+          p.x += p.vx; p.y += p.vy; p.life -= 0.035;
+          gctx.globalAlpha = Math.max(0, p.life);
+          gctx.fillStyle = p.color;
+          gctx.beginPath();
+          gctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+          gctx.fill();
+          gctx.globalAlpha = 1;
+          return p.life > 0;
+        });
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    refreshCoinDisplays();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
